@@ -222,7 +222,7 @@ menu = tk.Menu(root, tearoff=0)
 
 menu.add_command(
     label="Hello Pluto!",
-    command=lambda: print("Hello! I am Pluto.")
+    command=lambda: print("wagwan! I am Pluto.")
 )
 
 menu.add_separator()

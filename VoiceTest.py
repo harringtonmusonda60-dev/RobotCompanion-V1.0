@@ -19,7 +19,7 @@ pluto_voice.setProperty("rate", 165)
 pluto_voice.setProperty("volume", 1.0)
 
 # Make Pluto speak
-pluto_voice.say("wagwan! My name is Pluto. I am happy to meet you.")
+pluto_voice.say("wagwan bro! My name is Pluto. I am happy to meet you.")
 
 # Play the speech
 pluto_voice.runAndWait()
