@@ -1,6 +1,17 @@
 
 import tkinter as tk
 import math
+import queue
+import socket
+import importlib
+from typing import Any, Callable, cast
+import Offlinevoice as offline_voice
+import Onlinevoice as online_voice
+
+try:
+    sr = importlib.import_module("speech_recognition")
+except ModuleNotFoundError:
+    sr = None
 
 # ==========================================
 # PLUTO - Floating Robot Companion
@@ -250,5 +261,89 @@ root.bind("<Escape>", lambda event: root.destroy())
 # ==========================================
 
 draw_pluto()
+speech_results: queue.Queue[tuple[str, str]] = queue.Queue()
 
+
+def internet_is_available():
+    """Return True when a connection to Google's website can be made."""
+    try:
+        connection = socket.create_connection(("www.google.com", 443), timeout=2)
+        connection.close()
+        return True
+    except OSError:
+        return False
+
+
+def listen_for_pluto():
+    """Keep listening locally for Pluto's name, then recognize the phrase."""
+    if sr is None:
+        speech_results.put(("error", "speech_recognition is not installed"))
+        return
+
+    recognizer = sr.Recognizer()
+
+    try:
+        with sr.Microphone() as microphone:
+            recognizer.adjust_for_ambient_noise(microphone, duration=1)
+
+            while True:
+                try:
+                    audio = recognizer.listen(
+                        microphone,
+                        timeout=1,
+                        phrase_time_limit=6
+                    )
+                except sr.WaitTimeoutError:
+                    continue
+
+                # Always check locally first so Pluto can hear his name offline.
+                try:
+                    local_text: str = str(getattr(offline_voice, "recognize")(audio))
+                except sr.UnknownValueError:
+                    continue
+                except sr.RequestError as error:
+                    speech_results.put(("error", f"Offline recognition error: {error}"))
+                    continue
+
+                # Ignore nearby speech unless the local engine heard "Pluto".
+                if "pluto" not in local_text.lower():
+                    continue
+
+                # If connected, try the online result. Fall back to local speech
+                # if the service fails after the connection check.
+                if internet_is_available():
+                    try:
+                        recognize_online = cast(
+                            Callable[[Any], Any],
+                            getattr(online_voice, "recognize")
+                        )
+                        text: str = str(recognize_online(audio))
+                    except (sr.UnknownValueError, sr.RequestError, OSError):
+                        text = local_text
+                else:
+                    text = local_text
+
+                speech_results.put(("heard", text))
+
+    except Exception as error:
+        speech_results.put(("error", str(error)))
+
+
+def check_speech_results():
+    """Read worker results on Tkinter's main thread."""
+    try:
+        while True:
+            kind, message = speech_results.get_nowait()
+
+            if kind == "heard":
+                print("Pluto heard:", message)
+                # Next step: connect message to Pluto's expression states here.
+            else:
+                print("Pluto microphone error:", message)
+
+    except queue.Empty:
+        pass
+
+    root.after(100, check_speech_results)
+    
 root.mainloop()
