@@ -234,7 +234,7 @@ menu = tk.Menu(root, tearoff=0)
 
 menu.add_command(
     label="Hello Pluto!",
-    command=lambda: print("wagwan! I am Pluto.")
+    command=lambda: voice_messages.put("wagwan! I am Pluto.")
 )
 
 menu.add_separator()
