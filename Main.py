@@ -349,5 +349,25 @@ def check_speech_results():
 
 threading.Thread(target=listen_for_pluto, daemon=True).start()
 root.after(100, check_speech_results)
+
+voice_messages: queue.Queue[str | None] = queue.Queue()
+
+
+def pluto_voice_worker():
+    voice: Any = importlib.import_module("pyttsx3").init()
+    voice.setProperty("rate", 165)
+    voice.setProperty("volume", 1.0)
+
+    while True:
+        message = voice_messages.get()
+
+        if message is None:
+            break
+
+        voice.say(message)
+        voice.runAndWait()
+
+
+threading.Thread(target=pluto_voice_worker, daemon=True).start()
     
 root.mainloop()
