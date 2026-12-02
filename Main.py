@@ -3,6 +3,7 @@ import tkinter as tk
 import math
 import queue
 import socket
+import threading
 import importlib
 from typing import Any, Callable, cast
 import Offlinevoice as offline_voice
@@ -345,5 +346,8 @@ def check_speech_results():
         pass
 
     root.after(100, check_speech_results)
+
+threading.Thread(target=listen_for_pluto, daemon=True).start()
+root.after(100, check_speech_results)
     
 root.mainloop()
