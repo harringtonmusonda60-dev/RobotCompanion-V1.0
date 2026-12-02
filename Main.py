@@ -6,6 +6,7 @@ import socket
 import threading
 import importlib
 from typing import Any, Callable, cast
+
 import Offlinevoice as offline_voice
 import Onlinevoice as online_voice
 
@@ -53,6 +54,35 @@ LIGHT_BLUE = "#A5E9FF"
 
 frame = 0
 
+expression: str = "normal"
+
+def set_expression(normal: str, duration: int = 3000) -> None:
+    global expression
+    expression = normal
+    root.after(duration, lambda: reset_expression(normal))
+
+
+def reset_expression(p: str) -> None:
+    global expression
+    if expression == p:
+        expression = "normal"
+
+
+def expression_for_normal(normal: str):
+    text = normal.lower()
+
+    if any(word in text for word in ("love you", "good boy", "cute", "great job")):
+        return "heart"
+    if any(word in text for word in ("error", "failed", "problem")):
+        return "error"
+    if "?" in text or text.startswith(("what", "why", "how", "where", "when", "who")):
+        return "confused"
+    if any(word in text for word in ("hello", "hi", "thanks", "thank you", "great")):
+        return "happy"
+
+
+    return "normal"
+
 # Dragging variables
 drag_x = 0
 drag_y = 0
@@ -75,7 +105,7 @@ def draw_pluto():
     look_x = math.sin(frame / 45) * 4
 
     # Blinking animation
-    blinking = frame % 100 < 5
+    blinking = expression == "normal" and frame % 100 < 5
 
     # Eye dimensions
     eye_height = 3 if blinking else 23
@@ -93,8 +123,8 @@ def draw_pluto():
         55, 25 + float_y,
         285, 250 + float_y,
         fill=WHITE,
-        outline="",
-        width=0
+        outline="BLACK",
+        width=50
     )
 
     # Side details
@@ -166,34 +196,47 @@ def draw_pluto():
         )
 
     # Eye glow accents
-    canvas.create_oval(
-        105 + look_x,
-        105 + float_y,
-        155 + look_x,
-        160 + float_y,
-        outline="#174A6A",
-        width=2
-    )
+        eye_y = 132 + float_y
 
-    canvas.create_oval(
-        185 + look_x,
-        105 + float_y,
-        235 + look_x,
-        160 + float_y,
-        outline="#174A6A",
-        width=2
-    )
+    if expression in ("confused", "error", "heart"):
+        symbol = {
+            "confused": "?",
+            "error": "!",
+            "heart": "♥"
+        }[expression]
 
-    # Robot name
-    canvas.create_text(
-        170, 285,
-        text="PLUTO",
-        fill=WHITE,
-        font=("Arial", 12, "bold")
-    )
+        color = "#FF6B6B" if expression == "error" else BLUE
+        for x in (130, 210):
+            canvas.create_text(
+                x + look_x,
+                eye_y,
+                text=symbol,
+                fill=color,
+                font=("Arial", 42, "bold")
+            )
+    else:
+        eye_height = 15 if expression == "listening" else (3 if blinking else 23)
 
-    frame += 1
+        for x in (130, 210):
+            canvas.create_oval(
+                x - 18 + look_x,
+                eye_y - eye_height,
+                x + 18 + look_x,
+                eye_y + eye_height,
+                fill=LIGHT_BLUE if expression == "listening" else BLUE,
+                outline=""
+            )
 
+        if expression == "happy":
+            canvas.create_arc(  # type: ignore[reportUnknownMemberType]
+                135, 155 + float_y,
+                205, 195 + float_y,
+                start=200,
+                extent=140,
+                style=tk.ARC,
+                outline=LIGHT_BLUE,
+                width=4
+            )
     # Refresh animation
     root.after(50, draw_pluto)
 
@@ -329,7 +372,9 @@ def check_speech_results():
             kind, message = speech_results.get_nowait()
 
             if kind == "heard":
-                print("Pluto heard:", message)
+                print("Pluto heard:", listen_for_pluto)
+                set_expression("listening")
+                
                 # Next step: connect message to Pluto's expression states here.
                 words = message.lower().replace("pluto", "", 1).strip(" ,.!?")
 
@@ -367,5 +412,5 @@ def pluto_voice_worker():
 
 
 threading.Thread(target=pluto_voice_worker, daemon=True).start()
-    
+
 root.mainloop()
