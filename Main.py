@@ -88,21 +88,13 @@ def draw_pluto():
         outline=""
     )
 
-    # Subtle outer glow
-    canvas.create_oval(
-        45, 35 + float_y,
-        295, 260 + float_y,
-        fill="#657C9B",
-        outline=""
-    )
-
     # White outer head
     canvas.create_oval(
         55, 25 + float_y,
         285, 250 + float_y,
         fill=WHITE,
-        outline=SILVER,
-        width=3
+        outline="",
+        width=0
     )
 
     # Side details
