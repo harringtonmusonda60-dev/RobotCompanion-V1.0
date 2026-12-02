@@ -1,18 +1,23 @@
-
-from importlib import import_module
-
-try:
-    sr = import_module("speech_recognition")
-except ImportError:
-    sr = None
+import importlib
+from typing import Any, Callable, Protocol, cast
 
 
-def recognize(speech: object) -> str:
-    """Recognize speech using Google's online speech service."""
-    if sr is None:
-        raise ImportError(
-            "The 'speech_recognition' module is not installed. "
-            "Install it with 'pip install SpeechRecognition'."
-        )
-    recognizer = sr.Recognizer()
-    return recognizer.recognize_google(speech, language="en-US")
+class _Recognizer(Protocol):
+    def recognize_google(self, audio: Any, *, language: str) -> str: ...
+
+
+def recognize(audio: Any) -> str:
+    """Transcribe a recording using Google's online speech service."""
+    try:
+        sr = importlib.import_module("speech_recognition")
+    except ModuleNotFoundError as exc:
+        if exc.name != "speech_recognition":
+            raise
+        raise RuntimeError(
+            "SpeechRecognition is required; install it with: "
+            "python -m pip install SpeechRecognition"
+        ) from exc
+
+    recognizer_factory = cast(Callable[[], _Recognizer], getattr(sr, "Recognizer"))
+    recognizer = recognizer_factory()
+    return recognizer.recognize_google(audio, language="en-US")

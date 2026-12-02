@@ -1,17 +1,17 @@
-import importlib
+from importlib import import_module
 from typing import Any
 
 
-def recognize(audio: Any):
-    """Recognize audio locally on this computer."""
+def recognize(audio: Any) -> str:
+    """Transcribe a recording locally using PocketSphinx."""
     try:
-        sr = importlib.import_module("speech_recognition")
+        sr = import_module("speech_recognition")
     except ModuleNotFoundError as exc:
-        if exc.name != "speech_recognition":
-            raise
-        raise RuntimeError(
-            "Offline recognition requires the SpeechRecognition package."
-        ) from exc
+        if exc.name == "speech_recognition":
+            raise RuntimeError(
+                "Offline transcription requires the SpeechRecognition package."
+            ) from exc
+        raise
 
     recognizer = sr.Recognizer()
     return recognizer.recognize_sphinx(audio)
