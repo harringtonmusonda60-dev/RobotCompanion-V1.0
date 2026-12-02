@@ -1,3 +1,1 @@
-ï»¿# RobotCompanion-V1.0
- this is a personal chat buddy that does simple tasks like turning you computer on and off as well as opening and closing apps,
- more features yet to be added
+ÿþ

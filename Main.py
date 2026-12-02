@@ -375,11 +375,10 @@ def check_speech_results():
                 print("Pluto heard:", listen_for_pluto)
                 set_expression("listening")
                 
-                # Next step: connect message to Pluto's expression states here.
-                words = message.lower().replace("pluto", "", 1).strip(" ,.!?")
+                pluto = message.lower().replace("pluto", "", 1).strip(" ,.!?")
 
-                if words:
-                    voice_messages.put(f"I heard you say {words}.")
+                if pluto:
+                    voice_messages.put(f"I heard you say {pluto}.")
                 else:
                     voice_messages.put("Hello! I'm listening.")
             else:
