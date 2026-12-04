@@ -4,13 +4,12 @@ import queue
 import socket
 import threading
 import tkinter as tk
-from typing import Any, cast
-
+import typing
 import Offlinevoice
 import Onlinevoice
 
 try:
-    sr: Any = importlib.import_module("speech_recognition")
+    sr: typing.Any = importlib.import_module("speech_recognition")
 except ModuleNotFoundError:
     sr = None
 
@@ -23,13 +22,13 @@ root.title("Pluto")
 root.geometry("340x300")
 root.resizable(False, False)
 root.overrideredirect(True)
-cast(Any, root).attributes("-topmost", True)
+typing.cast(typing.Any, root).attributes("-topmost", True)
 
 TRANSPARENT = "#20243A"
 root.configure(bg=TRANSPARENT)
 
 try:
-    cast(Any, root).attributes("-transparentcolor", TRANSPARENT)
+    typing.cast(typing.Any, root).attributes("-transparentcolor", TRANSPARENT)
 except tk.TclError:
     pass
 
@@ -116,7 +115,7 @@ def draw_pluto() -> None:
                                    x - 2 + look_x, eye_y - 6,
                                    fill=LIGHT_BLUE, outline="")
         if expression == "happy":
-            cast(Any, canvas).create_arc(135, 155 + float_y, 205, 195 + float_y,
+            typing.cast(typing.Any, canvas).create_arc(135, 155 + float_y, 205, 195 + float_y,
                                          start=200, extent=140, style=tk.ARC,
                                          outline=LIGHT_BLUE, width=4)
 
@@ -171,7 +170,7 @@ def listen_for_pluto() -> None:
             recognizer.adjust_for_ambient_noise(microphone, duration=1)
             while not stop_listening.is_set():
                 try:
-                    audio: Any = recognizer.listen(
+                    audio: typing.Any = recognizer.listen(
                         microphone, timeout=1, phrase_time_limit=8
                     )
                 except sr.WaitTimeoutError:
