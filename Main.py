@@ -7,6 +7,7 @@ import tkinter as tk
 import typing
 import Offlinevoice
 import Onlinevoice
+import Brain
 
 try:
     sr: typing.Any = importlib.import_module("speech_recognition")
@@ -47,6 +48,7 @@ expression = "normal"
 drag_x = 0
 drag_y = 0
 speech_results: queue.Queue[tuple[str, str]] = queue.Queue()
+brain_requests: queue.Queue[str | None] = queue.Queue()
 voice_messages: queue.Queue[str | None] = queue.Queue()
 stop_listening = threading.Event()
 
@@ -202,20 +204,43 @@ def listen_for_pluto() -> None:
             speech_results.put(("error", str(error)))
 
 
+def brain_worker() -> None:
+    while True:
+        question = brain_requests.get()
+        if question is None:
+            break
+
+        try:
+            answer = Brain.reply(question)
+            speech_results.put(("brain_answer", answer))
+        except Exception as error:
+            speech_results.put(("brain_error", str(error)))
+
+
 def check_speech_results() -> None:
-    """Apply worker results on Tkinter's main thread."""
     try:
         while True:
             kind, message = speech_results.get_nowait()
             if kind == "listening":
                 set_expression("listening", 6000)
             elif kind == "heard":
-                print("Pluto heard:", message)
-                set_expression(expression_for_text(message))
-                words = message.lower().replace("pluto", "", 1).strip(" ,.!?")
-                speak(f"I heard you say {words}.") if words else speak("Hello! I'm listening.")
+                question = message.lower().replace("pluto", "", 1).strip(" ,.!?")
+                if question:
+                    set_expression("listening", 30000)
+                    brain_requests.put(question)
+                else:
+                    speak("Hello! What would you like to ask me?")
+            elif kind == "brain_answer":
+                set_expression(expression_for_text(message), 3000)
+                speak(message)
             elif kind == "voice_error":
                 print("Pluto voice error:", message)
+                set_expression("error")
+            elif kind == "brain_error":
+                print("Pluto brain error:", message)
+                set_expression("error")
+            elif kind == "error":
+                print("Pluto error:", message)
                 set_expression("error")
             else:
                 print("Pluto microphone error:", message)
@@ -261,6 +286,7 @@ root.protocol("WM_DELETE_WINDOW", close_pluto)
 
 draw_pluto()
 threading.Thread(target=voice_worker, daemon=True, name="PlutoVoice").start()
+threading.Thread(target=brain_worker, daemon=True, name="PlutoBrain").start()
 threading.Thread(target=listen_for_pluto, daemon=True, name="PlutoMicrophone").start()
 root.after(100, check_speech_results)
 root.mainloop()
