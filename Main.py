@@ -239,6 +239,7 @@ def check_speech_results() -> None:
             elif kind == "brain_error":
                 print("Pluto brain error:", message)
                 set_expression("error")
+                speak("Sorry, I couldn't answer that. Please try again.")   
             elif kind == "error":
                 print("Pluto error:", message)
                 set_expression("error")
@@ -262,6 +263,7 @@ def drag(event: tk.Event) -> None:
 def close_pluto() -> None:
     stop_listening.set()
     voice_messages.put(None)
+    brain_requests.put(None)
     root.destroy()
 
 
